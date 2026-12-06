@@ -33,16 +33,35 @@ button:disabled{opacity:.5}
 .note p{margin:0 0 14px;white-space:pre-wrap;line-height:1.75;font-size:16.5px}
 .note b{display:block;text-align:right;font-weight:500;font-style:italic;font-size:15px;letter-spacing:.03em;opacity:.8}
 .del{position:absolute;top:2px;right:4px;background:none;color:#4a5a5c;padding:4px 8px;letter-spacing:0}
+#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#intro[hidden]{display:none}
+.ibox{width:100%;max-width:460px}
+label{display:grid;gap:2px;font-size:13px;letter-spacing:.12em}
+#i-err{color:#c0392b;font-size:14px;min-height:0}
+.who{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:6px 2px;font-size:18px}
+.lnk{background:none;color:var(--accent);padding:4px 8px;letter-spacing:.1em;font-size:13px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="sea" aria-hidden="true"></canvas>
-<main>
+<section id="intro">
+  <div class="ibox">
+    <h1>Happy Birthday</h1>
+    <p class="sub">롤링페이퍼에 오신 것을 환영해요</p>
+    <form id="i-form">
+      <label>이름<input id="i-name" maxlength="20" placeholder="이름을 입력해 주세요" required></label>
+      <label>작성 날짜<input id="i-day" type="date" required></label>
+      <div id="i-err"></div>
+      <button type="submit">입장하기</button>
+    </form>
+  </div>
+</section>
+<main id="main" hidden>
   <h1>Happy Birthday</h1>
   <p class="sub">마음을 담은 한마디를 남겨주세요</p>
   <form id="f">
-    <input id="name" maxlength="20" placeholder="보내는 사람" required>
+    <div class="who"><span id="who"></span><button type="button" id="edit" class="lnk">수정</button></div>
     <textarea id="msg" maxlength="300" placeholder="생일 축하 메시지" required></textarea>
     <div class="row"><span>CARD</span><div class="row" id="colors"></div></div>
     <button id="send" type="submit">SEND</button>
@@ -50,6 +69,8 @@ button:disabled{opacity:.5}
   <div id="status"></div>
   <div id="board"></div>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* ---------- ocean ---------- */
 const cv=document.getElementById("sea"),ctx=cv.getContext("2d");
@@ -150,43 +171,61 @@ let color=COLORS[0],notes=null,myId=null,local=[];
 function noShare(){status("공유가 연결되지 않았어요. claude.ai에 로그인한 상태로 링크를 다시 열어주세요. (이 상태에서는 메시지를 보낼 수 없어요)");$("send").disabled=true;$("f").style.opacity=.55}
 const $=id=>document.getElementById(id);
 const status=t=>{$("status").textContent=t};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let me={name:"",day:today()};
+try{const s=JSON.parse(localStorage.getItem("rp-me")||"null");if(s&&s.name)me.name=String(s.name).slice(0,20)}catch(e){}
+$("i-name").value=me.name;$("i-day").value=me.day;
+function enter(){
+  const n=$("i-name").value.trim(),d=$("i-day").value||today();
+  if(!n){$("i-name").focus();$("i-err").textContent="이름을 입력해 주세요";return}
+  me={name:n,day:d};
+  try{localStorage.setItem("rp-me",JSON.stringify({name:n}))}catch(e){}
+  $("who").textContent=n+" · "+d.replace(/-/g,".");
+  $("i-err").textContent="";$("intro").hidden=true;$("main").hidden=false;scrollTo(0,0);
+}
+$("i-form").addEventListener("submit",e=>{e.preventDefault();enter()});
+$("edit").onclick=()=>{$("main").hidden=true;$("intro").hidden=false};
 COLORS.forEach((c,i)=>{const s=document.createElement("div");s.className="sw"+(i?"":" on");s.style.background=c;s.onclick=()=>{color=c;document.querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===s))};$("colors").appendChild(s)});
 function render(list){
   const b=$("board");b.textContent="";
   list.forEach(n=>{
     const d=document.createElement("div");d.className="note";d.style.background=n.color||COLORS[0];
     const p=document.createElement("p");p.textContent=n.text||"";
-    const w=document.createElement("b");w.textContent="— "+(n.name||"익명");
+    const w=document.createElement("b");w.textContent="— "+(n.name||"익명")+(n.day?" · "+String(n.day).replace(/-/g,"."):"");
     d.append(p,w);
     if(n.mine&&n.del){const x=document.createElement("button");x.className="del";x.textContent="✕";x.title="삭제";x.onclick=n.del;d.appendChild(x)}
     b.appendChild(d);
   });
   status(list.length?"":"첫 번째 축하 메시지를 남겨보세요");
 }
-(async()=>{
-  try{
-    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
-    if(user)try{myId=await user.id()}catch(e){}
-    if(!db){noShare();return}
-    notes=db.collection("notes");
-    const timer=setTimeout(()=>status("불러오는 중이 길어지고 있어요…"),10000);
-    notes.orderBy("at","asc").onSnapshot(snap=>{
-      clearTimeout(timer);
-      render(snap.docs.map(d=>{const v=d.data()||{};return{...v,mine:myId&&v.uid===myId,del:()=>notes.doc(d.id).delete()}}));
-    },e=>status("불러오지 못했어요 ("+(e&&e.code||"오류")+")"));
-  }catch(e){noShare()}
+/* ---------- Firebase (Firestore) ---------- */
+const FIREBASE_CONFIG={apiKey:"여기에_입력",authDomain:"여기에_입력",projectId:"여기에_입력",appId:"여기에_입력"};
+(function(){
+  const pad=n=>String(n).padStart(2,"0");
+  const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+  $("colors").parentNode.remove();
+  $("i-day").readOnly=true;
+  if(!window.firebase||FIREBASE_CONFIG.projectId.startsWith("여기")){status("FIREBASE_CONFIG를 먼저 채워주세요.");$("send").disabled=true;return}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const col=firebase.firestore().collection("birthdayMessages");
+  col.orderBy("createdAt","asc").onSnapshot(snap=>{
+    render(snap.docs.map(d=>{
+      const v=d.data(),t=v.createdAt&&v.createdAt.toDate?v.createdAt.toDate():new Date();
+      return{name:v.name,text:v.content,day:t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate()),color:COLORS[hue(d.id)%COLORS.length]};
+    }));
+  },e=>status("불러오지 못했어요 ("+(e.code||"오류")+")"));
+  $("f").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const content=$("msg").value.trim();
+    if(!content)return;
+    $("send").disabled=true;
+    try{
+      await col.add({name:me.name,content,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      $("msg").value="";
+    }catch(err){status("저장하지 못했어요 ("+(err.code||"오류")+")")}
+    $("send").disabled=false;
+  });
 })();
-$("f").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const rec={name:$("name").value.trim(),text:$("msg").value.trim(),color,uid:myId,at:Date.now()};
-  if(!rec.name||!rec.text)return;
-  $("send").disabled=true;
-  try{
-    if(notes){await notes.add(rec)}else{local.push(rec);render(local)}
-    $("msg").value="";
-  }catch(err){status("저장하지 못했어요. 메시지 작성 권한(기여자 이상)이 필요할 수 있어요.")}
-  $("send").disabled=false;
-});
 </script>
 </body>
 </html>
