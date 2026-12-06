@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday · 롤링페이퍼</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@400;500;600&family=Noto+Serif+KR:wght@300;400;600&display=swap">
+<style>
+:root{--ink:#0e2f36;--panel:rgba(250,253,252,.80);--line:rgba(14,47,54,.18);--accent:#0e5f66;--serif:"Cormorant Garamond","Noto Serif KR",Georgia,"Apple SD Gothic Neo","Malgun Gothic",serif;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eaf7f5;--panel:rgba(8,36,42,.78);--line:rgba(234,247,245,.22);--accent:#3fc1b0}}
+:root[data-theme="dark"]{--ink:#eaf7f5;--panel:rgba(8,36,42,.78);--line:rgba(234,247,245,.22);--accent:#3fc1b0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--serif);color:var(--ink);background:#bfe6ef;overflow-x:hidden}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:56px 18px 30vh}
+h1{text-align:center;font-weight:500;font-style:italic;font-size:clamp(40px,9vw,84px);letter-spacing:.01em;margin:0;color:#fff;text-shadow:0 2px 24px rgba(0,60,80,.45)}
+.sub{text-align:center;margin:8px 0 34px;color:#fff;letter-spacing:.28em;font-size:13px;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,60,80,.55)}
+form{max-width:560px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:22px;display:grid;gap:12px;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 20px 50px rgba(0,40,60,.22)}
+input,textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 2px;width:100%;outline:none;border-radius:0}
+input:focus,textarea:focus{border-bottom-color:var(--accent)}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center}
+.row span{font-size:13px;letter-spacing:.12em;opacity:.7}
+.sw{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);cursor:pointer;outline-offset:3px}
+.sw.on{outline:1.5px solid var(--ink)}
+button{font:inherit;letter-spacing:.2em;font-size:14px;background:var(--accent);color:#fff;border:0;border-radius:2px;padding:13px 18px;cursor:pointer}
+button:disabled{opacity:.5}
+#status{font-size:14px;margin:14px 4px;text-align:center;color:#fff;text-shadow:0 1px 10px rgba(0,50,70,.6);letter-spacing:.06em}
+#board{columns:240px;column-gap:18px;margin-top:30px}
+.note{break-inside:avoid;margin:0 0 18px;padding:20px 20px 16px;border-radius:3px;color:#1b2b2e;box-shadow:0 14px 34px rgba(0,40,60,.22);border:1px solid rgba(255,255,255,.55);animation:rise .7s ease both;position:relative;word-break:break-word}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.note p{margin:0 0 14px;white-space:pre-wrap;line-height:1.75;font-size:16.5px}
+.note b{display:block;text-align:right;font-weight:500;font-style:italic;font-size:15px;letter-spacing:.03em;opacity:.8}
+.del{position:absolute;top:2px;right:4px;background:none;color:#4a5a5c;padding:4px 8px;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<main>
+  <h1>Happy Birthday</h1>
+  <p class="sub">마음을 담은 한마디를 남겨주세요</p>
+  <form id="f">
+    <input id="name" maxlength="20" placeholder="보내는 사람" required>
+    <textarea id="msg" maxlength="300" placeholder="생일 축하 메시지" required></textarea>
+    <div class="row"><span>CARD</span><div class="row" id="colors"></div></div>
+    <button id="send" type="submit">SEND</button>
+  </form>
+  <div id="status"></div>
+  <div id="board"></div>
+</main>
+<script>
+/* ---------- ocean ---------- */
+const cv=document.getElementById("sea"),ctx=cv.getContext("2d");
+let W=0,H=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",size);size();
+const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const FAR=[24,104,140],MID=[10,150,160],NEAR=[22,196,168];
+const N=30,TAU=Math.PI*2;
+function frame(ms){
+  const t=ms*0.001,hz=H*0.46,sx=W*0.72,sy=hz*0.5;
+  let g=ctx.createLinearGradient(0,0,0,hz);
+  g.addColorStop(0,"#5db8ea");g.addColorStop(.7,"#b9e6f5");g.addColorStop(1,"#e8f8fb");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,hz+2);
+  g=ctx.createRadialGradient(sx,sy,0,sx,sy,hz*0.9);
+  g.addColorStop(0,"rgba(255,250,225,.95)");g.addColorStop(.06,"rgba(255,248,215,.75)");g.addColorStop(.3,"rgba(255,244,210,.18)");g.addColorStop(1,"rgba(255,244,210,0)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,hz+2);
+  for(let c=0;c<3;c++){
+    const cx=((t*(5+c*3)+c*420)%(W+500))-250,cy=hz*(.22+c*.2);
+    for(let k=0;k<5;k++){
+      const rg=ctx.createRadialGradient(cx+k*46,cy+Math.sin(k)*8,0,cx+k*46,cy,70);
+      rg.addColorStop(0,"rgba(255,255,255,.55)");rg.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=rg;ctx.fillRect(cx+k*46-80,cy-70,160,140);
+    }
+  }
+  for(let i=0;i<N;i++){
+    const tt=(i+1)/N,base=hz+(H-hz)*Math.pow(tt,1.75);
+    const amp=1+30*Math.pow(tt,1.7),wl=70+360*tt,sp=0.55+1.1*tt;
+    const col=tt<.5?mix(FAR,MID,tt*2):mix(MID,NEAR,(tt-.5)*2);
+    const yAt=x=>base+amp*(.6*Math.sin(x/wl*TAU+t*sp+i*1.7)+.3*Math.sin(x/(wl*.55)*TAU-t*sp*1.3+i*.9)+.1*Math.sin(x/(wl*2.3)*TAU+t*sp*.7+i));
+    ctx.beginPath();ctx.moveTo(0,H+2);
+    const step=Math.max(5,8*tt+4);
+    for(let x=0;x<=W+step;x+=step)ctx.lineTo(x,yAt(x));
+    ctx.lineTo(W+step,H+2);ctx.closePath();
+    const lg=ctx.createLinearGradient(0,base-amp,0,base+(H-hz)/N*3);
+    const c1=`rgb(${col.map(Math.round).join(",")})`;
+    const lit=mix(col,[200,245,238],.35);
+    lg.addColorStop(0,`rgb(${lit.map(Math.round).join(",")})`);lg.addColorStop(.35,c1);lg.addColorStop(1,c1);
+    ctx.fillStyle=lg;ctx.fill();
+    ctx.lineWidth=.8+2.2*tt;ctx.strokeStyle=`rgba(255,255,255,${.05+.38*tt*tt})`;
+    ctx.beginPath();
+    for(let x=0;x<=W+step;x+=step){const y=yAt(x);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+    ctx.stroke();
+    if(i%2===0){
+      ctx.fillStyle="#fffbe6";
+      for(let k=0;k<7;k++){
+        const f=Math.sin(t*2.6+k*2.1+i*1.3);
+        if(f<.25)continue;
+        const gx=sx+(Math.sin(k*12.9+i*4.1)*(50+260*tt)),gy=yAt(gx);
+        ctx.globalAlpha=.55*f*(1-tt*.4);
+        ctx.fillRect(gx,gy-1,6+34*tt,1+1.6*tt);
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+  g=ctx.createLinearGradient(0,hz,0,hz+H*.09);
+  g.addColorStop(0,"rgba(232,248,251,.75)");g.addColorStop(1,"rgba(232,248,251,0)");
+  ctx.fillStyle=g;ctx.fillRect(0,hz,W,H*.09);
+  g=ctx.createLinearGradient(0,H*.62,0,H);
+  g.addColorStop(0,"rgba(0,50,70,0)");g.addColorStop(1,"rgba(0,50,70,.28)");
+  ctx.fillStyle=g;ctx.fillRect(0,H*.62,W,H*.38);
+}
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(still)frame(3000);else{const loop=ms=>{frame(ms);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+
+/* ---------- rolling paper ---------- */
+const COLORS=["#fbf7ee","#efe6d4","#e3f1ee","#e4ecf4"];
+let color=COLORS[0],notes=null,myId=null,local=[];
+const $=id=>document.getElementById(id);
+const status=t=>{$("status").textContent=t};
+COLORS.forEach((c,i)=>{const s=document.createElement("div");s.className="sw"+(i?"":" on");s.style.background=c;s.onclick=()=>{color=c;document.querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===s))};$("colors").appendChild(s)});
+function render(list){
+  const b=$("board");b.textContent="";
+  list.forEach(n=>{
+    const d=document.createElement("div");d.className="note";d.style.background=n.color||COLORS[0];
+    const p=document.createElement("p");p.textContent=n.text||"";
+    const w=document.createElement("b");w.textContent="— "+(n.name||"익명");
+    d.append(p,w);
+    if(n.mine&&n.del){const x=document.createElement("button");x.className="del";x.textContent="✕";x.title="삭제";x.onclick=n.del;d.appendChild(x)}
+    b.appendChild(d);
+  });
+  status(list.length?"":"첫 번째 축하 메시지를 남겨보세요");
+}
+(async()=>{
+  try{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(user)try{myId=await user.id()}catch(e){}
+    if(!db){status("공유 저장소를 쓸 수 없어요. 지금은 이 화면에서만 보여요.");render(local);return}
+    notes=db.collection("notes");
+    const timer=setTimeout(()=>status("불러오는 중이 길어지고 있어요…"),10000);
+    notes.orderBy("at","asc").onSnapshot(snap=>{
+      clearTimeout(timer);
+      render(snap.docs.map(d=>{const v=d.data()||{};return{...v,mine:myId&&v.uid===myId,del:()=>notes.doc(d.id).delete()}}));
+    },e=>status("불러오지 못했어요 ("+(e&&e.code||"오류")+")"));
+  }catch(e){status("공유 저장소를 쓸 수 없어요. 지금은 이 화면에서만 보여요.");render(local)}
+})();
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const rec={name:$("name").value.trim(),text:$("msg").value.trim(),color,uid:myId,at:Date.now()};
+  if(!rec.name||!rec.text)return;
+  $("send").disabled=true;
+  try{
+    if(notes){await notes.add(rec)}else{local.push(rec);render(local)}
+    $("msg").value="";
+  }catch(err){status("저장하지 못했어요. 메시지 작성 권한(기여자 이상)이 필요할 수 있어요.")}
+  $("send").disabled=false;
+});
+</script>
+</body>
+</html>
