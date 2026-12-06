@@ -1,19 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Happy Birthday · 롤링페이퍼</title>
 <meta name="description" content="마음을 담은 생일 축하 한마디를 남겨주세요.">
-<meta name="theme-color" content="#0B1A33">
+<meta name="theme-color" content="#186888">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = { theme: { extend: { colors: { navy: '#0B1A33', navy2: '#12264A', sky: '#9DBCE6', mist: '#EEF3FA', champ: '#E9DCC3', gold: '#C9AE7E' } } } };
-</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@400;500;600&family=Noto+Serif+KR:wght@300;400;600&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
@@ -25,148 +20,33 @@ tailwind.config = { theme: { extend: { colors: { navy: '#0B1A33', navy2: '#12264
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 </head>
-<body class="bg-white text-navy">
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
 
-<!-- NAV -->
-<header id="nav" class="fixed top-0 inset-x-0 z-40 transition-colors duration-300">
-  <div class="max-w-6xl mx-auto px-5 md:px-8 h-16 md:h-20 flex items-center justify-between">
-    <a href="#top" class="flex items-center gap-2.5">
-      <svg viewBox="0 0 64 64" class="w-7 h-7"><path d="M32 8 L36 28 L56 32 L36 36 L32 56 L28 36 L8 32 L28 28 Z" fill="currentColor"/></svg>
-      <span class="font-display text-lg md:text-xl tracking-[.22em] font-semibold">BIRTHDAY</span>
-    </a>
-    <nav class="hidden md:flex items-center gap-9 text-[13px] tracking-[.18em]">
-      <a href="#write" class="opacity-80 hover:opacity-100">WRITE</a>
-      <a href="#messages" class="opacity-80 hover:opacity-100">MESSAGES</a>
-    </nav>
-    <a href="#write" class="nav-cta text-[13px] font-semibold tracking-wider px-5 py-2.5 rounded-full border transition-colors">메시지 남기기</a>
-  </div>
-</header>
-
-<!-- HERO -->
-<section id="top" class="relative min-h-[100svh] hero-bg flex items-center text-white overflow-hidden">
-  <div class="absolute inset-0 hero-veil"></div>
-  <div class="absolute top-[22%] right-[18%] w-1.5 h-1.5 bg-white rounded-full twinkle"></div>
-  <div class="absolute top-[34%] left-[12%] w-1 h-1 bg-white rounded-full twinkle" style="animation-delay:1.2s"></div>
-  <div class="absolute top-[16%] left-[40%] w-1 h-1 bg-white rounded-full twinkle" style="animation-delay:2s"></div>
-  <div class="relative max-w-6xl mx-auto px-5 md:px-8 w-full pt-24 pb-16">
-    <p class="reveal text-[11px] md:text-xs tracking-luxe text-champ mb-6">ROLLING PAPER · 2026</p>
-    <h1 class="reveal font-display font-medium leading-[0.95] text-[52px] sm:text-7xl md:text-8xl lg:text-[112px]">
-      HAPPY<br><em class="italic text-champ">BIRTH</em>DAY.
-    </h1>
-    <p class="reveal mt-8 max-w-md text-[15px] md:text-base leading-relaxed text-white/85">
-      마음을 담은 한마디를 남겨주세요.<br class="hidden sm:block">
-      모두의 축하가 모여 가장 높은 곳에서 빛나는 하루가 됩니다.
-    </p>
-    <div class="reveal mt-10 flex flex-col sm:flex-row gap-3">
-      <a href="#write" class="inline-flex items-center justify-center gap-2 bg-white text-navy font-semibold rounded-full px-8 py-4 hover:bg-champ transition-colors">
-        축하 메시지 쓰기 <i data-lucide="arrow-right" class="w-4 h-4"></i>
-      </a>
-      <a href="#messages" class="inline-flex items-center justify-center gap-2 glass rounded-full px-8 py-4 font-medium hover:bg-white/15 transition-colors">남겨진 메시지 보기</a>
-    </div>
-  </div>
-  <a href="#write" class="absolute bottom-7 left-1/2 -translate-x-1/2 text-white/70 flex flex-col items-center gap-2 text-[10px] tracking-luxe">
-    SCROLL <i data-lucide="chevron-down" class="w-4 h-4"></i>
-  </a>
-</section>
-
-<!-- WRITE -->
-<section id="write" class="py-24 md:py-32 bg-white">
-  <div class="max-w-6xl mx-auto px-5 md:px-8 grid lg:grid-cols-12 gap-12">
-    <div class="lg:col-span-4 reveal">
-      <div class="lg:sticky lg:top-28">
-        <p class="text-[11px] tracking-luxe text-gold mb-5">WRITE A MESSAGE</p>
-        <h2 class="font-display text-4xl md:text-5xl leading-tight">Leave your<br><em class="italic">warm words.</em></h2>
-        <p class="mt-6 text-navy/65 leading-relaxed">생일 축하 메시지를 적어 보내면 아래 롤링페이퍼에 바로 붙습니다.</p>
-        <ul class="mt-8 space-y-3 text-sm text-navy/70">
-          <li class="flex items-center gap-3"><i data-lucide="clock-3" class="w-4 h-4 text-gold"></i>작성 소요 약 1분</li>
-          <li class="flex items-center gap-3"><i data-lucide="pen-line" class="w-4 h-4 text-gold"></i>최대 300자까지 작성</li>
-          <li class="flex items-center gap-3"><i data-lucide="sparkles" class="w-4 h-4 text-gold"></i>실시간으로 카드가 추가돼요</li>
-        </ul>
-      </div>
-    </div>
-
-    <form id="f" class="lg:col-span-8 reveal bg-mist/60 border border-navy/5 rounded-3xl p-6 sm:p-8 md:p-10 space-y-8" novalidate>
-      <div>
-        <p class="block text-sm font-semibold mb-2">작성자</p>
-        <div class="flex items-center justify-between gap-3 bg-white border border-[#D9E2EF] rounded-xl px-4 py-3">
-          <span id="who" class="text-[15px]"></span>
-          <button type="button" id="edit" class="inline-flex items-center gap-1.5 text-sm font-medium text-navy/70 hover:text-navy">
-            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>수정
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <div class="flex items-baseline justify-between mb-2">
-          <label class="block text-sm font-semibold" for="msg">생일 축하 메시지 <span class="text-gold">*</span></label>
-          <span class="text-xs text-navy/40"><span id="cnt-msg">0</span>/300</span>
-        </div>
-        <textarea id="msg" name="msg" class="input" maxlength="300" placeholder="생일 축하 메시지를 적어주세요."></textarea>
-        <p id="msgErr" class="text-xs text-[#D2546A] mt-1.5 hidden"></p>
-      </div>
-
-      <div class="pt-2 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-        <p id="formError" class="text-sm text-[#D2546A] hidden"></p>
-        <button id="send" type="submit" class="btn-primary sm:ml-auto inline-flex items-center justify-center gap-2 px-10 py-4 font-semibold">
-          <span>SEND</span><i data-lucide="send" class="w-4 h-4"></i>
-        </button>
-      </div>
+<section id="intro">
+  <div class="ibox">
+    <h1>Happy Birthday</h1>
+    <p class="sub">롤링페이퍼에 오신 것을 환영해요</p>
+    <form id="i-form">
+      <label>이름<input id="i-name" maxlength="20" placeholder="이름을 입력해 주세요" required></label>
+      <label>작성 날짜<input id="i-day" type="date" readonly required></label>
+      <div id="i-err"></div>
+      <button type="submit">입장하기</button>
     </form>
   </div>
 </section>
 
-<!-- MESSAGES -->
-<section id="messages" class="py-24 md:py-32 bg-navy text-white">
-  <div class="max-w-6xl mx-auto px-5 md:px-8">
-    <div class="reveal mb-14 flex flex-col md:flex-row md:items-end justify-between gap-6">
-      <div>
-        <p class="text-[11px] tracking-luxe text-champ mb-5">MESSAGES</p>
-        <h2 class="font-display text-4xl md:text-5xl">Words from everyone.</h2>
-      </div>
-      <p class="text-white/60 text-sm tracking-[.18em]"><span id="count">0</span> MESSAGES</p>
-    </div>
-    <p id="status" class="text-center text-white/70 text-[15px] mb-10"></p>
-    <div id="board"></div>
-  </div>
-</section>
-
-<!-- FOOTER -->
-<footer class="bg-navy text-white/60 border-t border-white/10">
-  <div class="max-w-6xl mx-auto px-5 md:px-8 py-12 flex flex-col md:flex-row gap-6 md:items-center justify-between text-sm">
-    <div class="flex items-center gap-2.5 text-white">
-      <svg viewBox="0 0 64 64" class="w-6 h-6"><path d="M32 8 L36 28 L56 32 L36 36 L32 56 L28 36 L8 32 L28 28 Z" fill="#E9DCC3"/></svg>
-      <span class="font-display text-lg tracking-[.22em]">HAPPY BIRTHDAY</span>
-    </div>
-    <p>마음을 담아, 모두의 축하를 모았어요.</p>
-  </div>
-</footer>
-
-<!-- ENTRY MODAL -->
-<div id="intro" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-navy/70 overflow-auto" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-  <form id="i-form" class="bg-white rounded-3xl max-w-md w-full p-8 md:p-10 text-center" novalidate>
-    <div class="w-16 h-16 rounded-full bg-mist mx-auto flex items-center justify-center">
-      <svg viewBox="0 0 64 64" class="w-8 h-8 text-navy"><path d="M32 8 L36 28 L56 32 L36 36 L32 56 L28 36 L8 32 L28 28 Z" fill="currentColor"/></svg>
-    </div>
-    <p class="mt-6 text-[11px] tracking-luxe text-gold">WELCOME</p>
-    <h3 id="introTitle" class="mt-3 text-2xl font-semibold">롤링페이퍼에 오신 것을 환영해요</h3>
-    <p class="mt-3 text-navy/65 leading-relaxed text-[15px]">이름을 입력하고 입장하면 축하 메시지를 남길 수 있어요.</p>
-    <div class="mt-7 space-y-4 text-left">
-      <div>
-        <label class="block text-sm font-semibold mb-2" for="i-name">이름 <span class="text-gold">*</span></label>
-        <input id="i-name" class="input" maxlength="20" placeholder="이름을 입력해 주세요" autocomplete="nickname">
-      </div>
-      <div>
-        <label class="block text-sm font-semibold mb-2" for="i-day">작성 날짜</label>
-        <input id="i-day" class="input" type="date" readonly>
-      </div>
-      <p id="i-err" class="text-xs text-[#D2546A] hidden"></p>
-    </div>
-    <button type="submit" class="btn-primary w-full mt-7 py-3.5 font-semibold">입장하기</button>
+<main id="main" hidden>
+  <h1>Happy Birthday</h1>
+  <p class="sub">마음을 담은 한마디를 남겨주세요</p>
+  <form id="f">
+    <div class="who"><span id="who"></span><button type="button" id="edit" class="lnk">수정</button></div>
+    <textarea id="msg" maxlength="300" placeholder="생일 축하 메시지" required></textarea>
+    <button id="send" type="submit">SEND</button>
   </form>
-</div>
-
-<!-- TOAST -->
-<div id="toast" class="toast fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 pointer-events-none bg-navy text-white text-sm rounded-full px-6 py-3 shadow-xl"></div>
+  <div id="status"></div>
+  <div id="board"></div>
+</main>
 
 <script type="module" src="app.js"></script>
 </body>

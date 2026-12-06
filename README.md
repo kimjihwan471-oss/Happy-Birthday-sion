@@ -1,18 +1,19 @@
 # Happy Birthday · 롤링페이퍼
 
-SKYVEIL 사이트와 같은 구성/디자인(네이비·샴페인 톤, Tailwind, 하늘 히어로)으로 만든 생일 롤링페이퍼입니다.
+바다 배경(하늘 없이 화면 전체가 바다)을 유지하고, SKYVEIL 사이트의 파일 구성(index / styles / app / config + PWA)으로 정리한 버전입니다.
 
 | 파일 | 역할 |
 |---|---|
-| `index.html`, `app.js` | 메인 페이지 (히어로 · 메시지 작성 · 롤링페이퍼 보드) |
-| `styles.css` | 공통 스타일 |
+| `index.html` | 페이지 구조 (입장 화면 · 작성 폼 · 보드) |
+| `styles.css` | 스타일 |
+| `app.js` | 바다 애니메이션 + 롤링페이퍼 로직 (Firestore) |
 | `config.js` | **Firebase 설정 (여기만 수정)** |
-| `assets/hero-sky.jpg` | 히어로 배경 이미지 |
+| `manifest.json`, `icon.svg`, `icons/` | 홈 화면 추가(PWA)용 |
 
 ## 사용 방법
 1. Firebase 콘솔에서 Firestore를 만들고 웹 앱 설정값을 `config.js`에 붙여넣습니다.
-2. 컬렉션 이름은 `birthdayMessages`, 필드는 `name`, `content`, `createdAt` 입니다.
-3. Firestore 규칙 예시 (누구나 읽기/작성만 가능, 수정·삭제 불가, 길이 제한):
+2. 컬렉션 `birthdayMessages`, 필드 `name`, `content`, `createdAt`.
+3. Firestore 규칙 예시 (읽기/작성만 허용, 수정·삭제 불가, 길이 제한):
 ```
 rules_version = '2';
 service cloud.firestore {
