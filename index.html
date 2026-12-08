@@ -653,14 +653,12 @@
             <p>친구들이 남긴 따뜻한 마음은<br>관리자만 확인할 수 있습니다</p>
           </div>`;
         document.getElementById('subTitle').textContent = '따뜻한 마음을 비밀로 남겨주세요 🌊';
-        document.getElementById('footerNote').textContent = 'Firebase 실시간 저장 · 여러 사람이 함께 사용 가능';
         adminBtn.classList.remove('active');
         adminBtn.textContent = '🔒';
         return;
       }
 
       document.getElementById('subTitle').textContent = `총 ${messages.length}개의 메시지가 도착했어요`;
-      document.getElementById('footerNote').textContent = '관리자 모드 · 실시간 동기화 중 · 카드에 마우스를 올리면 삭제 버튼이 나타납니다';
       adminBtn.classList.add('active');
       adminBtn.textContent = '🔓';
 
