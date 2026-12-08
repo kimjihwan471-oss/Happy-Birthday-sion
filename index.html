@@ -149,6 +149,33 @@
       text-align: right;
     }
 
+    .message-card .delete-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(214, 48, 49, 0.12);
+      color: #d63031;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      opacity: 0;
+    }
+    .message-card:hover .delete-btn {
+      opacity: 1;
+    }
+    .message-card .delete-btn:hover {
+      background: #d63031;
+      color: white;
+      transform: scale(1.1);
+    }
+
     .card-mint     { background: rgba(200,255,240,0.9); }
     .card-peach    { background: rgba(255,235,220,0.9); }
     .card-lavender { background: rgba(230,225,255,0.9); }
@@ -384,6 +411,7 @@
       .container { padding: 28px 16px 110px; }
       .fab { bottom: 22px; right: 18px; width: 56px; height: 56px; }
       .admin-btn { bottom: 22px; left: 18px; width: 40px; height: 40px; }
+      .message-card .delete-btn { opacity: 1; }
     }
   </style>
 </head>
@@ -455,11 +483,9 @@
   </div>
 
   <script type="module">
-    // Firebase Modular SDK
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // ===== 사용자 Firebase Config =====
     const firebaseConfig = {
       apiKey: "AIzaSyBhwyB4lra5s3ykotA97Bb-KvJc7t4jqIk",
       authDomain: "sion-62929.firebaseapp.com",
@@ -473,9 +499,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // ===================== CONFIG =====================
     const ADMIN_PASSWORD = 'dooly.yar';
-    // ==================================================
 
     // ===== WAVE =====
     const canvas = document.getElementById('waveCanvas');
@@ -582,8 +606,8 @@
     const q = query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
     onSnapshot(q, (snapshot) => {
       messages = [];
-      snapshot.forEach(doc => {
-        messages.push({ id: doc.id, ...doc.data() });
+      snapshot.forEach(docSnap => {
+        messages.push({ id: docSnap.id, ...docSnap.data() });
       });
       render();
     }, (error) => {
@@ -605,6 +629,18 @@
       });
     }
 
+    // ===== 메시지 삭제 =====
+    async function deleteMessage(id) {
+      if (!confirm('이 메시지를 삭제할까요?')) return;
+      try {
+        await deleteDoc(doc(db, 'messages', id));
+        showStatus('메시지가 삭제되었습니다');
+      } catch (err) {
+        console.error(err);
+        showStatus('삭제 실패');
+      }
+    }
+
     // ===== 렌더 =====
     function render() {
       wall.innerHTML = '';
@@ -624,7 +660,7 @@
       }
 
       document.getElementById('subTitle').textContent = `총 ${messages.length}개의 메시지가 도착했어요`;
-      document.getElementById('footerNote').textContent = '관리자 모드 · 실시간 동기화 중';
+      document.getElementById('footerNote').textContent = '관리자 모드 · 실시간 동기화 중 · 카드에 마우스를 올리면 삭제 버튼이 나타납니다';
       adminBtn.classList.add('active');
       adminBtn.textContent = '🔓';
 
@@ -644,11 +680,20 @@
         card.style.animationDelay = `${i * 0.05}s`;
         card.innerHTML = `
           <div class="pin"></div>
+          <button class="delete-btn" title="삭제" data-id="${msg.id}">✕</button>
           <div class="name">${escapeHtml(msg.name)}</div>
           <div class="text">${escapeHtml(msg.text)}</div>
           <div class="date">${msg.date || ''}</div>
         `;
         wall.appendChild(card);
+      });
+
+      // 삭제 버튼 이벤트
+      wall.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteMessage(btn.dataset.id);
+        });
       });
     }
 
