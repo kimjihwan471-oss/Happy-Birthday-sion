@@ -1,53 +1,752 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Happy Birthday · 롤링페이퍼</title>
-<meta name="description" content="마음을 담은 생일 축하 한마디를 남겨주세요.">
-<meta name="theme-color" content="#186888">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@400;500;600&family=Noto+Serif+KR:wght@300;400;600&display=swap">
-<link rel="stylesheet" href="styles.css">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Birthday">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>생일 축하 롤링페이퍼</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-top: #7ec8e3;
+      --sky-mid: #a8d8ea;
+      --sky-bottom: #d4f1f9;
+      --text-main: #1a3a3a;
+      --text-soft: #4a6a6a;
+      --accent: #00a8a8;
+      --shadow: 0 10px 40px rgba(0, 70, 70, 0.15);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      color: var(--text-main);
+      overflow-x: hidden;
+      min-height: 100vh;
+      background: #0a4a5a;
+      position: relative;
+    }
+
+    /* ===== REAL PHOTO BACKGROUND – Emerald Beach ===== */
+    .photo-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(to bottom,
+          rgba(8, 40, 55, 0.18) 0%,
+          rgba(10, 50, 65, 0.05) 40%,
+          rgba(0, 55, 65, 0.1) 60%,
+          rgba(0, 45, 55, 0.4) 100%),
+        url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85');
+      background-size: cover;
+      background-position: center 45%;
+      background-repeat: no-repeat;
+    }
+
+    /* subtle vignette for depth */
+    .photo-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 45%, rgba(0,25,35,0.28) 100%);
+      pointer-events: none;
+    }
+
+    /* keep old .sky empty for compatibility (no longer used) */
+    .sky { display: none; }
+
+    /* ===== WAVE CANVAS ===== */
+    #waveCanvas {
+      position: fixed;
+      bottom: 0; left: 0;
+      width: 100%;
+      height: 48%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ===== MAIN ===== */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 36px 20px 130px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+      animation: fadeUp 0.8s ease-out;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.7rem, 5vw, 2.7rem);
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 2px 14px rgba(0,50,50,0.4);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 1.02rem;
+      color: rgba(255,255,255,0.93);
+      text-shadow: 0 1px 6px rgba(0,40,40,0.3);
+    }
+
+    /* ===== WALL ===== */
+    .wall {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 22px;
+      min-height: 280px;
+    }
+
+    .message-card {
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 22px 20px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.65);
+      position: relative;
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s;
+      animation: cardIn 0.5s ease-out backwards;
+    }
+    .message-card:hover {
+      transform: translateY(-7px) rotate(0.4deg);
+      box-shadow: 0 16px 44px rgba(0,70,70,0.2);
+    }
+    .message-card .pin {
+      position: absolute;
+      top: -9px; left: 50%;
+      transform: translateX(-50%);
+      width: 17px; height: 17px;
+      background: radial-gradient(circle at 30% 30%, #ff7675, #d63031);
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+    .message-card .name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .message-card .name::before {
+      content: '✦';
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+    .message-card .text {
+      font-size: 0.97rem;
+      line-height: 1.65;
+      color: var(--text-main);
+      word-break: keep-all;
+      white-space: pre-wrap;
+    }
+    .message-card .date {
+      margin-top: 14px;
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      text-align: right;
+    }
+
+    .card-mint     { background: rgba(200,255,240,0.9); }
+    .card-peach    { background: rgba(255,235,220,0.9); }
+    .card-lavender { background: rgba(230,225,255,0.9); }
+    .card-cream    { background: rgba(255,250,240,0.92); }
+    .card-sky      { background: rgba(210,240,255,0.9); }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(22px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== EMPTY / PRIVATE STATE ===== */
+    .private-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 70px 24px;
+      color: rgba(255,255,255,0.92);
+      text-shadow: 0 1px 8px rgba(0,40,40,0.35);
+    }
+    .private-state .icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .private-state h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .private-state p {
+      font-size: 0.98rem;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+
+    /* ===== FAB ===== */
+    .fab {
+      position: fixed;
+      bottom: 30px; right: 28px;
+      width: 62px; height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00c9c9, #00796b);
+      color: white;
+      border: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0,120,110,0.45);
+      z-index: 100;
+      transition: transform 0.25s, box-shadow 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fab:hover { transform: scale(1.08); box-shadow: 0 12px 36px rgba(0,120,110,0.55); }
+    .fab:active { transform: scale(0.95); }
+
+    /* ===== ADMIN BUTTON ===== */
+    .admin-btn {
+      position: fixed;
+      bottom: 30px; left: 28px;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: rgba(255,255,255,0.85);
+      font-size: 1.1rem;
+      cursor: pointer;
+      z-index: 100;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .admin-btn:hover {
+      background: rgba(255,255,255,0.4);
+      transform: scale(1.08);
+    }
+    .admin-btn.active {
+      background: linear-gradient(135deg, #ff7675, #d63031);
+      border-color: transparent;
+    }
+
+    /* ===== MODALS ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,35,45,0.5);
+      backdrop-filter: blur(7px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      background: rgba(255,255,255,0.97);
+      border-radius: 20px;
+      padding: 32px 28px;
+      width: 90%;
+      max-width: 420px;
+      box-shadow: 0 24px 70px rgba(0,50,50,0.28);
+      transform: translateY(28px) scale(0.95);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .modal-overlay.active .modal {
+      transform: translateY(0) scale(1);
+    }
+    .modal h2 {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 22px;
+      text-align: center;
+      color: var(--text-main);
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #d0e8e8;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.97rem;
+      color: var(--text-main);
+      background: #f7fffe;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,168,168,0.15);
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.5;
+    }
+
+    .color-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .color-option {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .color-option:hover { transform: scale(1.12); }
+    .color-option.selected {
+      border-color: #1a3a3a;
+      transform: scale(1.1);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .btn {
+      flex: 1;
+      padding: 13px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.97rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-cancel {
+      background: #eef5f5;
+      color: var(--text-soft);
+    }
+    .btn-submit {
+      background: linear-gradient(135deg, #00c9c9, #00796b);
+      color: white;
+    }
+    .btn-submit:hover { opacity: 0.93; }
+
+    .admin-info {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #d63031;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.65);
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 28px 16px 110px; }
+      .fab { bottom: 22px; right: 18px; width: 56px; height: 56px; }
+      .admin-btn { bottom: 22px; left: 18px; width: 40px; height: 40px; }
+    }
+  </style>
 </head>
 <body>
-<canvas id="sea" aria-hidden="true"></canvas>
+  <div class="photo-bg"></div>
+  <div class="sky"></div>
 
-<section id="intro">
-  <div class="ibox">
-    <h1>Happy Birthday</h1>
-    <p class="sub">롤링페이퍼에 오신 것을 환영해요</p>
-    <form id="i-form">
-      <label>이름<input id="i-name" maxlength="20" placeholder="이름을 입력해 주세요" required></label>
-      <label>작성 날짜<input id="i-day" type="date" readonly required></label>
-      <div id="i-err"></div>
-      <button type="submit">입장하기</button>
-    </form>
+  <canvas id="waveCanvas"></canvas>
+
+  <div class="container">
+    <header>
+      <h1 id="mainTitle">생일 축하 롤링페이퍼</h1>
+      <p id="subTitle">따뜻한 마음을 남겨주세요</p>
+    </header>
+
+    <div class="wall" id="messageWall"></div>
+
+    <p class="footer-note" id="footerNote">메시지는 이 브라우저에만 저장됩니다 · 미리보기용</p>
   </div>
-</section>
 
-<main id="main" hidden>
-  <h1>Happy Birthday</h1>
-  <p class="sub">마음을 담은 한마디를 남겨주세요</p>
-  <form id="f">
-    <div class="who"><span id="who"></span><button type="button" id="edit" class="lnk">수정</button></div>
-    <textarea id="msg" maxlength="300" placeholder="생일 축하 메시지" required></textarea>
-    <button id="send" type="submit">SEND</button>
-  </form>
-  <div id="status"></div>
-  <div id="board"></div>
-</main>
+  <!-- 일반 사용자: 메시지 작성 -->
+  <button class="fab" id="addBtn" title="메시지 남기기">+</button>
 
-<script type="module" src="app.js"></script>
+  <!-- 관리자 모드 버튼 -->
+  <button class="admin-btn" id="adminBtn" title="관리자 모드">🔒</button>
+
+  <!-- 메시지 작성 모달 -->
+  <div class="modal-overlay" id="writeModal">
+    <div class="modal">
+      <h2>축하 메시지 남기기</h2>
+      <form id="messageForm">
+        <div class="form-group">
+          <label for="nameInput">이름</label>
+          <input type="text" id="nameInput" placeholder="이름을 입력해주세요" maxlength="20" required />
+        </div>
+        <div class="form-group">
+          <label for="msgInput">메시지</label>
+          <textarea id="msgInput" placeholder="따뜻한 축하 메시지를 적어주세요" maxlength="300" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>메모지 색상</label>
+          <div class="color-picker" id="colorPicker">
+            <div class="color-option selected" data-color="card-cream" style="background:#fffaf0"></div>
+            <div class="color-option" data-color="card-mint" style="background:#c8fff0"></div>
+            <div class="color-option" data-color="card-peach" style="background:#ffebdc"></div>
+            <div class="color-option" data-color="card-lavender" style="background:#e6e1ff"></div>
+            <div class="color-option" data-color="card-sky" style="background:#d2f0ff"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelWrite">취소</button>
+          <button type="submit" class="btn btn-submit">비밀로 남기기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 관리자 로그인 모달 -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal">
+      <h2>관리자 모드</h2>
+      <p class="admin-info" id="adminHint">비밀번호를 입력하면 모든 메시지를 볼 수 있습니다</p>
+      <form id="adminForm">
+        <div class="form-group">
+          <label for="pwInput">비밀번호</label>
+          <input type="password" id="pwInput" placeholder="관리자 비밀번호" required autocomplete="off" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelAdmin">취소</button>
+          <button type="submit" class="btn btn-submit">입장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ===================== CONFIG =====================
+    const ADMIN_PASSWORD = 'dooly.yar';   // ← 원하는 비밀번호로 바꾸세요
+    // ==================================================
+
+    // ===== REALISTIC WAVE ENGINE =====
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, time = 0;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = Math.floor(window.innerHeight * 0.48);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Multiple wave layers – more transparent so real photo shows through
+    const layers = [
+      { amp: 20, len: 230, speed: 0.5,  color: 'rgba(0, 60, 75, 0.38)',   y: 0.68 },
+      { amp: 16, len: 180, speed: 0.7,  color: 'rgba(0, 100, 110, 0.32)',  y: 0.58 },
+      { amp: 13, len: 140, speed: 0.95, color: 'rgba(0, 140, 140, 0.30)',  y: 0.50 },
+      { amp: 10, len: 105, speed: 1.25, color: 'rgba(30, 180, 170, 0.28)', y: 0.43 },
+      { amp: 7,  len: 80,  speed: 1.6,  color: 'rgba(90, 220, 200, 0.25)', y: 0.38 },
+      { amp: 5,  len: 55,  speed: 2.0,  color: 'rgba(180, 250, 235, 0.22)', y: 0.34 }
+    ];
+
+    function drawLayer(L) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 2) {
+        const y =
+          Math.sin(x / L.len + time * L.speed) * L.amp +
+          Math.sin(x / (L.len * 1.6) + time * L.speed * 0.65) * (L.amp * 0.45) +
+          Math.sin(x / (L.len * 0.5) + time * L.speed * 1.4) * (L.amp * 0.18) +
+          H * L.y;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = L.color;
+      ctx.fill();
+    }
+
+    function drawFoam() {
+      // soft white foam on the topmost wave – blends with real photo
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 2) {
+        const y =
+          Math.sin(x / 55 + time * 2.0) * 5 +
+          Math.sin(x / 32 + time * 2.5) * 3 +
+          Math.sin(x / 18 + time * 3.1) * 1.5 +
+          H * 0.34;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // secondary softer foam
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 3) {
+        const y =
+          Math.sin(x / 70 + time * 1.7) * 4 +
+          Math.sin(x / 40 + time * 2.2) * 2.2 +
+          H * 0.345;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, W, H);
+      for (const L of layers) drawLayer(L);
+      drawFoam();
+      time += 0.016;
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // ===== APP STATE =====
+    let isAdmin = false;
+    let selectedColor = 'card-cream';
+
+    // localStorage 사용 가능 여부 확인 + 메모리 폴백 (샌드박스 오류 방지)
+    let memoryStore = [];
+    let canUseStorage = false;
+    try {
+      const testKey = '__rp_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      canUseStorage = true;
+    } catch (e) {
+      canUseStorage = false;
+    }
+
+    const wall       = document.getElementById('messageWall');
+    const writeModal = document.getElementById('writeModal');
+    const adminModal = document.getElementById('adminModal');
+    const addBtn     = document.getElementById('addBtn');
+    const adminBtn   = document.getElementById('adminBtn');
+    const form       = document.getElementById('messageForm');
+    const adminForm  = document.getElementById('adminForm');
+
+    // color picker
+    document.querySelectorAll('.color-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        selectedColor = opt.dataset.color;
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function getMessages() {
+      if (canUseStorage) {
+        try {
+          return JSON.parse(localStorage.getItem('rollingPaper_v2') || '[]');
+        } catch (e) {
+          return memoryStore.slice();
+        }
+      }
+      return memoryStore.slice();
+    }
+
+    function saveMessage(name, text, color) {
+      const list = getMessages();
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+      list.unshift({ name, text, color, date: dateStr, id: Date.now() });
+
+      if (canUseStorage) {
+        try {
+          localStorage.setItem('rollingPaper_v2', JSON.stringify(list));
+        } catch (e) {
+          memoryStore = list;
+        }
+      } else {
+        memoryStore = list;
+      }
+    }
+
+    function render() {
+      const list = getMessages();
+      wall.innerHTML = '';
+
+      if (!isAdmin) {
+        // 일반 모드: 메시지 숨김
+        wall.innerHTML = `
+          <div class="private-state">
+            <span class="icon"></span>
+            <h3>메시지들은 1월 24일에 공개해요~</h3>
+            <p>친구들이 남긴 따뜻한 마음은<br>관리자만 확인할 수 있습니다</p>
+          </div>`;
+        document.getElementById('subTitle').textContent = '따뜻한 마음을 비밀로 남겨주세요 🌊';
+        document.getElementById('footerNote').textContent = '메시지는 이 브라우저에만 저장됩니다 · 미리보기용';
+        adminBtn.classList.remove('active');
+        adminBtn.textContent = '🔒';
+        return;
+      }
+
+      // 관리자 모드: 전체 공개
+      document.getElementById('subTitle').textContent = `총 ${list.length}개의 메시지가 도착했어요`;
+      document.getElementById('footerNote').textContent = '관리자 모드 · 다시 잠그려면 자물쇠 버튼을 누르세요';
+      adminBtn.classList.add('active');
+      adminBtn.textContent = '🔓';
+
+      if (list.length === 0) {
+        wall.innerHTML = `
+          <div class="private-state">
+            <span class="icon">📭</span>
+            <h3>아직 도착한 메시지가 없어요</h3>
+            <p>친구들이 메시지를 남기면 여기에 나타납니다</p>
+          </div>`;
+        return;
+      }
+
+      list.forEach((msg, i) => {
+        const card = document.createElement('div');
+        card.className = `message-card ${msg.color || 'card-cream'}`;
+        card.style.animationDelay = `${i * 0.06}s`;
+        card.innerHTML = `
+          <div class="pin"></div>
+          <div class="name">${escapeHtml(msg.name)}</div>
+          <div class="text">${escapeHtml(msg.text)}</div>
+          <div class="date">${msg.date}</div>
+        `;
+        wall.appendChild(card);
+      });
+    }
+
+    // ===== EVENTS =====
+    addBtn.addEventListener('click', () => {
+      writeModal.classList.add('active');
+      document.getElementById('nameInput').focus();
+    });
+
+    document.getElementById('cancelWrite').addEventListener('click', () => {
+      writeModal.classList.remove('active');
+      form.reset();
+    });
+
+    writeModal.addEventListener('click', e => {
+      if (e.target === writeModal) {
+        writeModal.classList.remove('active');
+        form.reset();
+      }
+    });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('nameInput').value.trim();
+      const text = document.getElementById('msgInput').value.trim();
+      if (!name || !text) return;
+
+      saveMessage(name, text, selectedColor);
+      writeModal.classList.remove('active');
+      form.reset();
+
+      // reset color
+      document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+      document.querySelector('[data-color="card-cream"]').classList.add('selected');
+      selectedColor = 'card-cream';
+
+      // 작성 후 안내
+      if (!isAdmin) {
+        // 살짝 피드백
+        const note = document.createElement('div');
+        note.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,100,100,0.9);color:#fff;padding:12px 24px;border-radius:30px;font-size:0.9rem;z-index:300;animation:fadeUp 0.4s';
+        note.textContent = '메시지가 비밀로 저장되었습니다 ✨';
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 2200);
+      } else {
+        render();
+      }
+    });
+
+    // Admin
+    adminBtn.addEventListener('click', () => {
+      if (isAdmin) {
+        // 로그아웃
+        isAdmin = false;
+        render();
+        return;
+      }
+      adminModal.classList.add('active');
+      document.getElementById('pwInput').value = '';
+      document.getElementById('pwInput').focus();
+    });
+
+    document.getElementById('cancelAdmin').addEventListener('click', () => {
+      adminModal.classList.remove('active');
+    });
+
+    adminModal.addEventListener('click', e => {
+      if (e.target === adminModal) adminModal.classList.remove('active');
+    });
+
+    adminForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const pw = document.getElementById('pwInput').value;
+      if (pw === ADMIN_PASSWORD) {
+        isAdmin = true;
+        adminModal.classList.remove('active');
+        render();
+      } else {
+        document.getElementById('adminHint').textContent = '비밀번호가 올바르지 않습니다';
+        document.getElementById('adminHint').style.color = '#d63031';
+        setTimeout(() => {
+          document.getElementById('adminHint').textContent = '비밀번호를 입력하면 모든 메시지를 볼 수 있습니다';
+          document.getElementById('adminHint').style.color = '#d63031';
+        }, 2000);
+      }
+    });
+
+    // URL 파라미터로 이름 설정
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('name')) {
+      document.getElementById('mainTitle').textContent = params.get('name') + '의 생일 축하 롤링페이퍼';
+    }
+
+    // 초기 렌더
+    render();
+  </script>
 </body>
 </html>
