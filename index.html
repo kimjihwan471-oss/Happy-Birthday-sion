@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
   <style>
     :root {
       --text-main: #1a3a3a;
@@ -345,6 +346,10 @@
       color: white;
     }
     .btn-submit:hover { opacity: 0.93; }
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
 
     .admin-info {
       text-align: center;
@@ -361,6 +366,20 @@
       color: rgba(255,255,255,0.65);
     }
 
+    .status {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      z-index: 300;
+      display: none;
+    }
+
     @media (max-width: 600px) {
       .container { padding: 28px 16px 110px; }
       .fab { bottom: 22px; right: 18px; width: 56px; height: 56px; }
@@ -370,8 +389,9 @@
 </head>
 <body>
   <div class="photo-bg"></div>
-
   <canvas id="waveCanvas"></canvas>
+
+  <div class="status" id="status"></div>
 
   <div class="container">
     <header>
@@ -381,7 +401,7 @@
 
     <div class="wall" id="messageWall"></div>
 
-    <p class="footer-note" id="footerNote">메시지는 이 브라우저에만 저장됩니다 · 미리보기용</p>
+    <p class="footer-note" id="footerNote">Firebase 실시간 저장 · 여러 사람이 함께 사용 가능</p>
   </div>
 
   <button class="fab" id="addBtn" title="메시지 남기기">+</button>
@@ -411,7 +431,7 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-cancel" id="cancelWrite">취소</button>
-          <button type="submit" class="btn btn-submit">비밀로 남기기</button>
+          <button type="submit" class="btn btn-submit" id="submitBtn">비밀로 남기기</button>
         </div>
       </form>
     </div>
@@ -434,9 +454,30 @@
     </div>
   </div>
 
-  <script>
-    const ADMIN_PASSWORD = 'dooly.yar';
+  <script type="module">
+    // Firebase Modular SDK
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+    // ===== 사용자 Firebase Config =====
+    const firebaseConfig = {
+      apiKey: "AIzaSyBhwyB4lra5s3ykotA97Bb-KvJc7t4jqIk",
+      authDomain: "sion-62929.firebaseapp.com",
+      projectId: "sion-62929",
+      storageBucket: "sion-62929.firebasestorage.app",
+      messagingSenderId: "740233367952",
+      appId: "1:740233367952:web:fa13ae402cfdc25b766315",
+      measurementId: "G-45GGXZE46Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // ===================== CONFIG =====================
+    const ADMIN_PASSWORD = 'dooly.yar';
+    // ==================================================
+
+    // ===== WAVE =====
     const canvas = document.getElementById('waveCanvas');
     const ctx = canvas.getContext('2d');
     let W, H, time = 0;
@@ -477,13 +518,8 @@
     function drawFoam() {
       ctx.beginPath();
       for (let x = 0; x <= W; x += 2) {
-        const y =
-          Math.sin(x / 55 + time * 2.0) * 5 +
-          Math.sin(x / 32 + time * 2.5) * 3 +
-          Math.sin(x / 18 + time * 3.1) * 1.5 +
-          H * 0.34;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const y = Math.sin(x / 55 + time * 2.0) * 5 + Math.sin(x / 32 + time * 2.5) * 3 + Math.sin(x / 18 + time * 3.1) * 1.5 + H * 0.34;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = 'rgba(255,255,255,0.55)';
       ctx.lineWidth = 2.5;
@@ -491,12 +527,8 @@
 
       ctx.beginPath();
       for (let x = 0; x <= W; x += 3) {
-        const y =
-          Math.sin(x / 70 + time * 1.7) * 4 +
-          Math.sin(x / 40 + time * 2.2) * 2.2 +
-          H * 0.345;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const y = Math.sin(x / 70 + time * 1.7) * 4 + Math.sin(x / 40 + time * 2.2) * 2.2 + H * 0.345;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 4;
@@ -512,24 +544,10 @@
     }
     animate();
 
+    // ===== APP STATE =====
     let isAdmin = false;
     let selectedColor = 'card-cream';
-
-    // ===== 수정된 저장 로직 =====
-    let memoryStore = [];
-    let canUseStorage = false;
-    try {
-      const testKey = '__rp_test__';
-      localStorage.setItem(testKey, '1');
-      localStorage.removeItem(testKey);
-      canUseStorage = true;
-      const saved = localStorage.getItem('rollingPaper_v2');
-      if (saved) {
-        memoryStore = JSON.parse(saved);
-      }
-    } catch (e) {
-      canUseStorage = false;
-    }
+    let messages = [];
 
     const wall       = document.getElementById('messageWall');
     const writeModal = document.getElementById('writeModal');
@@ -538,6 +556,13 @@
     const adminBtn   = document.getElementById('adminBtn');
     const form       = document.getElementById('messageForm');
     const adminForm  = document.getElementById('adminForm');
+    const statusEl   = document.getElementById('status');
+
+    function showStatus(msg, duration = 2000) {
+      statusEl.textContent = msg;
+      statusEl.style.display = 'block';
+      setTimeout(() => statusEl.style.display = 'none', duration);
+    }
 
     document.querySelectorAll('.color-option').forEach(opt => {
       opt.addEventListener('click', () => {
@@ -553,24 +578,35 @@
         .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    function getMessages() {
-      return memoryStore.slice();
-    }
+    // ===== 실시간 리스너 =====
+    const q = query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
+    onSnapshot(q, (snapshot) => {
+      messages = [];
+      snapshot.forEach(doc => {
+        messages.push({ id: doc.id, ...doc.data() });
+      });
+      render();
+    }, (error) => {
+      console.error('실시간 오류:', error);
+      showStatus('데이터 불러오기 실패');
+    });
 
-    function saveMessage(name, text, color) {
+    // ===== 메시지 저장 =====
+    async function saveMessage(name, text, color) {
       const now = new Date();
       const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
-      memoryStore.unshift({ name, text, color, date: dateStr, id: Date.now() });
 
-      if (canUseStorage) {
-        try {
-          localStorage.setItem('rollingPaper_v2', JSON.stringify(memoryStore));
-        } catch (e) {}
-      }
+      await addDoc(collection(db, 'messages'), {
+        name,
+        text,
+        color,
+        date: dateStr,
+        createdAt: serverTimestamp()
+      });
     }
 
+    // ===== 렌더 =====
     function render() {
-      const list = getMessages();
       wall.innerHTML = '';
 
       if (!isAdmin) {
@@ -581,41 +617,42 @@
             <p>친구들이 남긴 따뜻한 마음은<br>관리자만 확인할 수 있습니다</p>
           </div>`;
         document.getElementById('subTitle').textContent = '따뜻한 마음을 비밀로 남겨주세요 🌊';
-        document.getElementById('footerNote').textContent = '메시지는 이 브라우저에만 저장됩니다 · 미리보기용';
+        document.getElementById('footerNote').textContent = 'Firebase 실시간 저장 · 여러 사람이 함께 사용 가능';
         adminBtn.classList.remove('active');
         adminBtn.textContent = '🔒';
         return;
       }
 
-      document.getElementById('subTitle').textContent = `총 ${list.length}개의 메시지가 도착했어요`;
-      document.getElementById('footerNote').textContent = '관리자 모드 · 다시 잠그려면 자물쇠 버튼을 누르세요';
+      document.getElementById('subTitle').textContent = `총 ${messages.length}개의 메시지가 도착했어요`;
+      document.getElementById('footerNote').textContent = '관리자 모드 · 실시간 동기화 중';
       adminBtn.classList.add('active');
       adminBtn.textContent = '🔓';
 
-      if (list.length === 0) {
+      if (messages.length === 0) {
         wall.innerHTML = `
           <div class="private-state">
             <span class="icon">📭</span>
             <h3>아직 도착한 메시지가 없어요</h3>
-            <p>친구들이 메시지를 남기면 여기에 나타납니다</p>
+            <p>친구들이 메시지를 남기면 여기에 실시간으로 나타납니다</p>
           </div>`;
         return;
       }
 
-      list.forEach((msg, i) => {
+      messages.forEach((msg, i) => {
         const card = document.createElement('div');
         card.className = `message-card ${msg.color || 'card-cream'}`;
-        card.style.animationDelay = `${i * 0.06}s`;
+        card.style.animationDelay = `${i * 0.05}s`;
         card.innerHTML = `
           <div class="pin"></div>
           <div class="name">${escapeHtml(msg.name)}</div>
           <div class="text">${escapeHtml(msg.text)}</div>
-          <div class="date">${msg.date}</div>
+          <div class="date">${msg.date || ''}</div>
         `;
         wall.appendChild(card);
       });
     }
 
+    // ===== 이벤트 =====
     addBtn.addEventListener('click', () => {
       writeModal.classList.add('active');
       document.getElementById('nameInput').focus();
@@ -633,28 +670,30 @@
       }
     });
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('nameInput').value.trim();
       const text = document.getElementById('msgInput').value.trim();
       if (!name || !text) return;
 
-      saveMessage(name, text, selectedColor);
-      writeModal.classList.remove('active');
-      form.reset();
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '저장 중...';
 
-      document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
-      document.querySelector('[data-color="card-cream"]').classList.add('selected');
-      selectedColor = 'card-cream';
-
-      if (!isAdmin) {
-        const note = document.createElement('div');
-        note.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,100,100,0.9);color:#fff;padding:12px 24px;border-radius:30px;font-size:0.9rem;z-index:300;animation:fadeUp 0.4s';
-        note.textContent = '메시지가 비밀로 저장되었습니다 ✨';
-        document.body.appendChild(note);
-        setTimeout(() => note.remove(), 2200);
-      } else {
-        render();
+      try {
+        await saveMessage(name, text, selectedColor);
+        writeModal.classList.remove('active');
+        form.reset();
+        document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+        document.querySelector('[data-color="card-cream"]').classList.add('selected');
+        selectedColor = 'card-cream';
+        showStatus('메시지가 비밀로 저장되었습니다 ✨');
+      } catch (err) {
+        console.error(err);
+        showStatus('저장 실패. Firestore 규칙을 확인해주세요');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '비밀로 남기기';
       }
     });
 
@@ -686,10 +725,8 @@
         render();
       } else {
         document.getElementById('adminHint').textContent = '비밀번호가 올바르지 않습니다';
-        document.getElementById('adminHint').style.color = '#d63031';
         setTimeout(() => {
           document.getElementById('adminHint').textContent = '비밀번호를 입력하면 모든 메시지를 볼 수 있습니다';
-          document.getElementById('adminHint').style.color = '#d63031';
         }, 2000);
       }
     });
