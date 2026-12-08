@@ -9,9 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --sky-top: #7ec8e3;
-      --sky-mid: #a8d8ea;
-      --sky-bottom: #d4f1f9;
       --text-main: #1a3a3a;
       --text-soft: #4a6a6a;
       --accent: #00a8a8;
@@ -29,36 +26,30 @@
       position: relative;
     }
 
-    /* ===== REAL PHOTO BACKGROUND – Emerald Beach ===== */
     .photo-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       background-image:
         linear-gradient(to bottom,
-          rgba(8, 40, 55, 0.18) 0%,
-          rgba(10, 50, 65, 0.05) 40%,
-          rgba(0, 55, 65, 0.1) 60%,
-          rgba(0, 45, 55, 0.4) 100%),
+          rgba(8, 40, 55, 0.15) 0%,
+          rgba(10, 50, 65, 0.05) 35%,
+          rgba(0, 55, 65, 0.08) 55%,
+          rgba(0, 40, 50, 0.35) 100%),
         url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85');
       background-size: cover;
-      background-position: center 45%;
+      background-position: center 40%;
       background-repeat: no-repeat;
     }
 
-    /* subtle vignette for depth */
     .photo-bg::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(ellipse at center, transparent 45%, rgba(0,25,35,0.28) 100%);
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,25,35,0.22) 100%);
       pointer-events: none;
     }
 
-    /* keep old .sky empty for compatibility (no longer used) */
-    .sky { display: none; }
-
-    /* ===== WAVE CANVAS ===== */
     #waveCanvas {
       position: fixed;
       bottom: 0; left: 0;
@@ -68,7 +59,6 @@
       pointer-events: none;
     }
 
-    /* ===== MAIN ===== */
     .container {
       position: relative;
       z-index: 10;
@@ -98,7 +88,6 @@
       text-shadow: 0 1px 6px rgba(0,40,40,0.3);
     }
 
-    /* ===== WALL ===== */
     .wall {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -174,7 +163,6 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
-    /* ===== EMPTY / PRIVATE STATE ===== */
     .private-state {
       grid-column: 1 / -1;
       text-align: center;
@@ -198,7 +186,6 @@
       line-height: 1.6;
     }
 
-    /* ===== FAB ===== */
     .fab {
       position: fixed;
       bottom: 30px; right: 28px;
@@ -219,7 +206,6 @@
     .fab:hover { transform: scale(1.08); box-shadow: 0 12px 36px rgba(0,120,110,0.55); }
     .fab:active { transform: scale(0.95); }
 
-    /* ===== ADMIN BUTTON ===== */
     .admin-btn {
       position: fixed;
       bottom: 30px; left: 28px;
@@ -246,7 +232,6 @@
       border-color: transparent;
     }
 
-    /* ===== MODALS ===== */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -385,28 +370,23 @@
 </head>
 <body>
   <div class="photo-bg"></div>
-  <div class="sky"></div>
 
   <canvas id="waveCanvas"></canvas>
 
   <div class="container">
     <header>
       <h1 id="mainTitle">생일 축하 롤링페이퍼</h1>
-      <p id="subTitle">따뜻한 마음을 남겨주세요</p>
+      <p id="subTitle">따뜻한 마음을 비밀로 남겨주세요 🌊</p>
     </header>
 
     <div class="wall" id="messageWall"></div>
 
-    <p class="footer-note" id="footerNote">/p>
+    <p class="footer-note" id="footerNote">메시지는 이 브라우저에만 저장됩니다 · 미리보기용</p>
   </div>
 
-  <!-- 일반 사용자: 메시지 작성 -->
   <button class="fab" id="addBtn" title="메시지 남기기">+</button>
-
-  <!-- 관리자 모드 버튼 -->
   <button class="admin-btn" id="adminBtn" title="관리자 모드">🔒</button>
 
-  <!-- 메시지 작성 모달 -->
   <div class="modal-overlay" id="writeModal">
     <div class="modal">
       <h2>축하 메시지 남기기</h2>
@@ -437,7 +417,6 @@
     </div>
   </div>
 
-  <!-- 관리자 로그인 모달 -->
   <div class="modal-overlay" id="adminModal">
     <div class="modal">
       <h2>관리자 모드</h2>
@@ -456,11 +435,8 @@
   </div>
 
   <script>
-    // ===================== CONFIG =====================
-    const ADMIN_PASSWORD = 'dooly.yar';   // ← 원하는 비밀번호로 바꾸세요
-    // ==================================================
+    const ADMIN_PASSWORD = 'dooly.yar';
 
-    // ===== REALISTIC WAVE ENGINE =====
     const canvas = document.getElementById('waveCanvas');
     const ctx = canvas.getContext('2d');
     let W, H, time = 0;
@@ -472,7 +448,6 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // Multiple wave layers – more transparent so real photo shows through
     const layers = [
       { amp: 20, len: 230, speed: 0.5,  color: 'rgba(0, 60, 75, 0.38)',   y: 0.68 },
       { amp: 16, len: 180, speed: 0.7,  color: 'rgba(0, 100, 110, 0.32)',  y: 0.58 },
@@ -500,7 +475,6 @@
     }
 
     function drawFoam() {
-      // soft white foam on the topmost wave – blends with real photo
       ctx.beginPath();
       for (let x = 0; x <= W; x += 2) {
         const y =
@@ -515,7 +489,6 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // secondary softer foam
       ctx.beginPath();
       for (let x = 0; x <= W; x += 3) {
         const y =
@@ -539,11 +512,10 @@
     }
     animate();
 
-    // ===== APP STATE =====
     let isAdmin = false;
     let selectedColor = 'card-cream';
 
-    // localStorage 사용 가능 여부 확인 + 메모리 폴백 (샌드박스 오류 방지)
+    // ===== 수정된 저장 로직 =====
     let memoryStore = [];
     let canUseStorage = false;
     try {
@@ -551,6 +523,10 @@
       localStorage.setItem(testKey, '1');
       localStorage.removeItem(testKey);
       canUseStorage = true;
+      const saved = localStorage.getItem('rollingPaper_v2');
+      if (saved) {
+        memoryStore = JSON.parse(saved);
+      }
     } catch (e) {
       canUseStorage = false;
     }
@@ -563,7 +539,6 @@
     const form       = document.getElementById('messageForm');
     const adminForm  = document.getElementById('adminForm');
 
-    // color picker
     document.querySelectorAll('.color-option').forEach(opt => {
       opt.addEventListener('click', () => {
         document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
@@ -579,30 +554,18 @@
     }
 
     function getMessages() {
-      if (canUseStorage) {
-        try {
-          return JSON.parse(localStorage.getItem('rollingPaper_v2') || '[]');
-        } catch (e) {
-          return memoryStore.slice();
-        }
-      }
       return memoryStore.slice();
     }
 
     function saveMessage(name, text, color) {
-      const list = getMessages();
       const now = new Date();
       const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
-      list.unshift({ name, text, color, date: dateStr, id: Date.now() });
+      memoryStore.unshift({ name, text, color, date: dateStr, id: Date.now() });
 
       if (canUseStorage) {
         try {
-          localStorage.setItem('rollingPaper_v2', JSON.stringify(list));
-        } catch (e) {
-          memoryStore = list;
-        }
-      } else {
-        memoryStore = list;
+          localStorage.setItem('rollingPaper_v2', JSON.stringify(memoryStore));
+        } catch (e) {}
       }
     }
 
@@ -611,10 +574,9 @@
       wall.innerHTML = '';
 
       if (!isAdmin) {
-        // 일반 모드: 메시지 숨김
         wall.innerHTML = `
           <div class="private-state">
-            <span class="icon"></span>
+            <span class="icon">🌊</span>
             <h3>메시지들은 1월 24일에 공개해요~</h3>
             <p>친구들이 남긴 따뜻한 마음은<br>관리자만 확인할 수 있습니다</p>
           </div>`;
@@ -625,7 +587,6 @@
         return;
       }
 
-      // 관리자 모드: 전체 공개
       document.getElementById('subTitle').textContent = `총 ${list.length}개의 메시지가 도착했어요`;
       document.getElementById('footerNote').textContent = '관리자 모드 · 다시 잠그려면 자물쇠 버튼을 누르세요';
       adminBtn.classList.add('active');
@@ -655,7 +616,6 @@
       });
     }
 
-    // ===== EVENTS =====
     addBtn.addEventListener('click', () => {
       writeModal.classList.add('active');
       document.getElementById('nameInput').focus();
@@ -683,14 +643,11 @@
       writeModal.classList.remove('active');
       form.reset();
 
-      // reset color
       document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
       document.querySelector('[data-color="card-cream"]').classList.add('selected');
       selectedColor = 'card-cream';
 
-      // 작성 후 안내
       if (!isAdmin) {
-        // 살짝 피드백
         const note = document.createElement('div');
         note.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,100,100,0.9);color:#fff;padding:12px 24px;border-radius:30px;font-size:0.9rem;z-index:300;animation:fadeUp 0.4s';
         note.textContent = '메시지가 비밀로 저장되었습니다 ✨';
@@ -701,10 +658,8 @@
       }
     });
 
-    // Admin
     adminBtn.addEventListener('click', () => {
       if (isAdmin) {
-        // 로그아웃
         isAdmin = false;
         render();
         return;
@@ -739,13 +694,11 @@
       }
     });
 
-    // URL 파라미터로 이름 설정
     const params = new URLSearchParams(window.location.search);
     if (params.get('name')) {
       document.getElementById('mainTitle').textContent = params.get('name') + '의 생일 축하 롤링페이퍼';
     }
 
-    // 초기 렌더
     render();
   </script>
 </body>
